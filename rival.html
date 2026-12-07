@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Score & Klasemen • Rival Badminton Tournament</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono untuk angka skor -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            court: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            },
+            navy: {
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Pola garis lapangan bulutangkis halus pada hero header */
+    .court-pattern {
+      background-color: #064e3b;
+      background-image: 
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.25) 0%, transparent 45%),
+        radial-gradient(circle at 15% 80%, rgba(245, 158, 11, 0.14) 0%, transparent 40%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    }
+
+    /* Custom Scrollbar untuk tabel responsif */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Animasi transisi tab */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-tab {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    /* Animasi spin halus untuk ikon refresh */
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-active {
+      animation: spinOnce 0.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-court-500 selection:text-white min-h-screen flex flex-col">
+
+  <!-- ==================== HERO HEADER ==================== -->
+  <header class="court-pattern text-white shadow-xl border-b border-court-800/80 relative overflow-hidden">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 relative z-10">
+      
+      <!-- Judul Turnamen, Subjudul & Kontrol Refresh -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <!-- Ikon Shuttlecock SVG -->
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0 border border-emerald-300/40">
+            <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l-3 2 1-4-6-9 4-2 4 7 4-7 4 2-6 9 1 4-3-2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5h7" />
+            </svg>
+          </div>
+          <div>
+            <h1 id="tournamentTitleDisplay" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
+              RIVAL BADMINTON TOURNAMENT
+            </h1>
+            <p id="tournamentSubtitleDisplay" class="text-emerald-200/90 text-xs sm:text-sm font-medium mt-0.5">
+              Ganda Putra/Campuran • 8 Pasang • Sistem Setengah Kompetisi • Rally Point 42 Tanpa Deuce
+            </p>
+          </div>
+        </div>
+
+        <!-- Waktu Update Terakhir & Tombol Kontrol Refresh -->
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <div class="text-xs text-emerald-200/80 flex items-center gap-1.5 bg-black/20 px-3 py-2 rounded-xl border border-white/10">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Update: <strong id="lastUpdatedText" class="text-white font-semibold">Baru saja</strong></span>
+          </div>
+
+          <!-- Toggle Auto Refresh -->
+          <button id="btnAutoRefresh" onclick="toggleAutoRefresh()" title="Auto-refresh tiap 30 detik"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition active:scale-95">
+            <span id="autoRefreshDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="hidden sm:inline">Auto 30d:</span>
+            <span id="autoRefreshLabel" class="font-bold">ON</span>
+          </button>
+
+          <!-- Tombol Refresh Manual -->
+          <button onclick="manualRefresh()" title="Muat ulang data sekarang"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition active:scale-95">
+            <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar Turnamen -->
+      <div class="mt-6 bg-navy-950/40 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+        <div class="flex items-center justify-between text-xs sm:text-sm mb-2">
+          <span class="font-semibold text-emerald-100 flex items-center gap-2">
+            <span>Progres Pertandingan</span>
+            <span id="ongoingPill" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
+              0 Sedang Main
+            </span>
+          </span>
+          <span class="font-mono font-bold text-white">
+            <span id="completedCountText">0</span> / <span id="totalMatchesText">28</span> Selesai
+            <span id="progressPercentText" class="text-emerald-400 ml-1">(0%)</span>
+          </span>
+        </div>
+        <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden p-0.5">
+          <div id="progressBarFill" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-300 transition-all duration-700 ease-out" style="width: 0%"></div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ==================== BANNER ALERT / ERROR ==================== -->
+  <div id="alertBanner" class="hidden max-w-6xl w-full mx-auto px-4 sm:px-6 mt-4">
+    <div id="alertBox" class="rounded-2xl p-4 border flex items-start justify-between gap-3 shadow-sm">
+      <div class="flex items-start gap-3">
+        <span id="alertIcon" class="mt-0.5 shrink-0"></span>
+        <div>
+          <h4 id="alertTitle" class="text-sm font-bold"></h4>
+          <p id="alertMessage" class="text-xs sm:text-sm mt-0.5 opacity-90"></p>
+        </div>
+      </div>
+      <button onclick="hideAlert()" class="p-1 rounded-lg hover:bg-black/5 transition shrink-0" aria-label="Tutup notifikasi">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== KONTEN UTAMA ==================== -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- 3 Kartu Sorotan Statistik (Highlight Cards) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <!-- Kartu 1: Pemuncak Klasemen -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center gap-4 relative overflow-hidden">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Peringkat 1 Sementara</p>
+          <h3 id="statLeaderName" class="text-base sm:text-lg font-extrabold text-slate-900 truncate mt-0.5">-</h3>
+          <p id="statLeaderDetail" class="text-xs text-slate-500 font-medium truncate">Menunggu hasil pertandingan</p>
+        </div>
+      </div>
+
+      <!-- Kartu 2: Produktivitas Poin Tertinggi -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Total Poin (+) Tertinggi</p>
+          <h3 id="statTopPointsName" class="text-base sm:text-lg font-extrabold text-slate-900 truncate mt-0.5">-</h3>
+          <p id="statTopPointsDetail" class="text-xs text-slate-500 font-medium truncate">0 Poin dicetak</p>
+        </div>
+      </div>
+
+      <!-- Kartu 3: Selisih Poin Terbaik -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 border border-sky-200">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Selisih Poin Terbaik</p>
+          <h3 id="statBestDiffName" class="text-base sm:text-lg font-extrabold text-slate-900 truncate mt-0.5">-</h3>
+          <p id="statBestDiffDetail" class="text-xs text-slate-500 font-medium truncate">Selisih 0 poin</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigasi Tab -->
+    <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 mb-6 flex gap-1.5 overflow-x-auto">
+      <button id="tabBtnStandings" onclick="switchTab('standings')"
+        class="flex-1 min-w-[135px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-court-800 text-white shadow-sm">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span>Klasemen Sementara</span>
+      </button>
+
+      <button id="tabBtnMatches" onclick="switchTab('matches')"
+        class="flex-1 min-w-[135px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span>Jadwal & Hasil</span>
+        <span id="badgeMatchesCount" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-200 text-slate-700 font-mono">28</span>
+      </button>
+
+      <button id="tabBtnMatrix" onclick="switchTab('matrix')"
+        class="flex-1 min-w-[135px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+        <span>Matriks Head-to-Head</span>
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: KLASEMEN SEMENTARA ==================== -->
+    <section id="viewStandings" class="animate-tab">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <!-- Header Tabel -->
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Klasemen Sementara</h2>
+            <p class="text-xs text-slate-500">Urutan otomatis: <strong>Menang → Selisih Poin → Total Poin (+)</strong></p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Peringkat 1–3</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Poin Menang = 42</span>
+          </div>
+        </div>
+
+        <!-- Tabel Klasemen Responsif -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-navy-900 text-white text-[11px] uppercase tracking-wider">
+                <th class="py-3.5 px-3 sm:px-4 text-center w-14">Rank</th>
+                <th class="py-3.5 px-3 sm:px-4 min-w-[190px]">Pasangan Ganda</th>
+                <th class="py-3.5 px-2.5 sm:px-3 text-center" title="Jumlah Pertandingan Dimainkan">Main</th>
+                <th class="py-3.5 px-2.5 sm:px-3 text-center text-emerald-300" title="Menang">Menang</th>
+                <th class="py-3.5 px-2.5 sm:px-3 text-center text-rose-300" title="Kalah">Kalah</th>
+                <th class="py-3.5 px-2.5 sm:px-3 text-center" title="Total Poin Didapat">Poin (+)</th>
+                <th class="py-3.5 px-2.5 sm:px-3 text-center" title="Total Poin Kemasukan">Poin (-)</th>
+                <th class="py-3.5 px-3 sm:px-4 text-center" title="Selisih Poin">Selisih</th>
+              </tr>
+            </thead>
+            <tbody id="standingsTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Diisi otomatis via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Keterangan Singkatan di Bawah Tabel -->
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex flex-wrap gap-x-5 gap-y-1">
+          <span><strong>Tie-Break:</strong> Menang → Selisih Poin → Total Poin (+) → Head-to-Head</span>
+          <span><strong>Main:</strong> Pertandingan selesai</span>
+          <span><strong>Poin (+):</strong> Total skor dicetak</span>
+          <span><strong>Poin (-):</strong> Total skor kemasukan</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: JADWAL & HASIL ==================== -->
+    <section id="viewMatches" class="hidden animate-tab">
+      <!-- Bar Filter & Pencarian -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <!-- Filter Status Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <button onclick="setMatchFilter('all')" id="filterBtn-all"
+            class="filter-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-court-800 text-white transition shrink-0">
+            Semua (28)
+          </button>
+          <button onclick="setMatchFilter('selesai')" id="filterBtn-selesai"
+            class="filter-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">
+            Selesai (0)
+          </button>
+          <button onclick="setMatchFilter('berlangsung')" id="filterBtn-berlangsung"
+            class="filter-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">
+            Berlangsung (0)
+          </button>
+          <button onclick="setMatchFilter('belum')" id="filterBtn-belum"
+            class="filter-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0">
+            Belum Main (28)
+          </button>
+        </div>
+
+        <!-- Dropdown Filter Pasangan & Input Pencarian -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <select id="teamFilterSelect" onchange="renderMatches()"
+            class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-court-500">
+            <option value="all">Semua Pasangan (8)</option>
+          </select>
+
+          <div class="relative w-full sm:w-64">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input type="text" id="matchSearchInput" oninput="renderMatches()" placeholder="Cari nama pasangan / klub..."
+              class="w-full pl-9 pr-8 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-court-500 focus:bg-white transition" />
+            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid Kartu Pertandingan -->
+      <div id="matchesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Diisi otomatis via JavaScript -->
+      </div>
+
+      <!-- Empty State jika pencarian tidak ditemukan -->
+      <div id="matchesEmptyState" class="hidden bg-white rounded-2xl p-10 text-center border border-slate-200/80">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-800">Tidak ada pertandingan yang cocok</h3>
+        <p class="text-xs text-slate-500 mt-1">Coba ubah filter status atau kata kunci pencarian nama pasangan.</p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MATRIKS HEAD-TO-HEAD ==================== -->
+    <section id="viewMatrix" class="hidden animate-tab">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Matriks Pertemuan Head-to-Head (8×8)</h2>
+            <p class="text-xs text-slate-500">Cara baca: Skor dibaca dari <strong>Baris</strong> melawan <strong>Kolom</strong> (misal <code>42 - 35</code> artinya tim baris menang 42-35)</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold">
+            <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-300"></span> Menang (42)</span>
+            <span class="inline-flex items-center gap-1.5 text-rose-700"><span class="w-3 h-3 rounded bg-rose-50 border border-rose-200"></span> Kalah</span>
+            <span class="inline-flex items-center gap-1.5 text-slate-500"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-200"></span> Belum Main</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table id="matrixTable" class="w-full border-collapse text-xs">
+            <!-- Diisi otomatis via JavaScript -->
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-white border-t border-slate-200/80 py-5 mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p class="font-medium">
+        Rival Badminton Tournament • Sistem Setengah Kompetisi Ganda (Rally Point 42 Tanpa Deuce)
+      </p>
+      <p class="text-slate-400">
+        Live Scoreboard • Otomatis diperbarui setiap 30 detik
+      </p>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    /**
+     * KONFIGURASI DEFAULT GOOGLE SHEET ID (RIVAL BADMINTON TOURNAMENT)
+     */
+    const DEFAULT_SHEET_ID = "1cjIJI5yZi4gSK_Id9Bf0B_64WQilwvmcpztmtiO7-i4";
+
+    /**
+     * STATE APLIKASI UTAMA
+     */
+    const APP_STATE = {
+      mode: 'sheets', // 'demo' | 'sheets'
+      sheetId: DEFAULT_SHEET_ID,
+      tournamentTitle: 'RIVAL BADMINTON TOURNAMENT',
+      sheetStandingsName: 'Klasemen & Peserta',
+      sheetMatchesName: 'Jadwal & Hasil',
+      participants: [], // [{ id, name, club }]
+      matches: [],      // [{ id, round, courtTime, teamA, teamB, scoreA, scoreB, winner, status }]
+      standings: [],    // Hasil kalkulasi klasemen terurut otomatis
+      currentTab: 'standings',
+      matchFilter: 'all',
+      autoRefresh: true,
+      autoRefreshTimer: null
+    };
+
+    /**
+     * DATA CADANGAN (FALLBACK) SESUAI FILE "Rival Badminton Tournament.xlsx"
+     * Digunakan otomatis jika Google Sheet belum diatur ke akses publik atau offline.
+     */
+    const DEMO_PARTICIPANTS = [
+      { id: 1, name: 'Purnomo/Rauf', club: 'PB Garuda' },
+      { id: 2, name: 'Amar/Sigit', club: 'PB Rajawali' },
+      { id: 3, name: 'Ahrom/Saptono', club: 'PB Elang' },
+      { id: 4, name: 'Anang/Zyn', club: 'PB 226 Jaya' },
+      { id: 5, name: 'Fajar/Sujali', club: 'PB Nusantara' },
+      { id: 6, name: 'RES/Sudarmaji', club: 'PB Bintang' },
+      { id: 7, name: 'Amirul/Eri', club: 'PB Jaya Raya' },
+      { id: 8, name: 'Amel/Syaiful', club: 'PB Dinasty' }
+    ];
+
+    // 28 Jadwal Pertandingan sesuai urutan Berger Table pada Rival Badminton Tournament.xlsx
+    const DEMO_RAW_MATCHES = [
+      { id: 1, round: 'Ronde 1', courtTime: 'Laga #1', teamA: 'Purnomo/Rauf', teamB: 'Amel/Syaiful', scoreA: null, scoreB: null },
+      { id: 2, round: 'Ronde 1', courtTime: 'Laga #2', teamA: 'Amar/Sigit', teamB: 'Amirul/Eri', scoreA: null, scoreB: null },
+      { id: 3, round: 'Ronde 1', courtTime: 'Laga #3', teamA: 'Ahrom/Saptono', teamB: 'RES/Sudarmaji', scoreA: null, scoreB: null },
+      { id: 4, round: 'Ronde 1', courtTime: 'Laga #4', teamA: 'Anang/Zyn', teamB: 'Fajar/Sujali', scoreA: null, scoreB: null },
+      { id: 5, round: 'Ronde 2', courtTime: 'Laga #5', teamA: 'Purnomo/Rauf', teamB: 'Amirul/Eri', scoreA: null, scoreB: null },
+      { id: 6, round: 'Ronde 2', courtTime: 'Laga #6', teamA: 'Amel/Syaiful', teamB: 'RES/Sudarmaji', scoreA: null, scoreB: null },
+      { id: 7, round: 'Ronde 2', courtTime: 'Laga #7', teamA: 'Amar/Sigit', teamB: 'Fajar/Sujali', scoreA: null, scoreB: null },
+      { id: 8, round: 'Ronde 2', courtTime: 'Laga #8', teamA: 'Ahrom/Saptono', teamB: 'Anang/Zyn', scoreA: null, scoreB: null },
+      { id: 9, round: 'Ronde 3', courtTime: 'Laga #9', teamA: 'Purnomo/Rauf', teamB: 'RES/Sudarmaji', scoreA: null, scoreB: null },
+      { id: 10, round: 'Ronde 3', courtTime: 'Laga #10', teamA: 'Amirul/Eri', teamB: 'Fajar/Sujali', scoreA: null, scoreB: null },
+      { id: 11, round: 'Ronde 3', courtTime: 'Laga #11', teamA: 'Amel/Syaiful', teamB: 'Anang/Zyn', scoreA: null, scoreB: null },
+      { id: 12, round: 'Ronde 3', courtTime: 'Laga #12', teamA: 'Amar/Sigit', teamB: 'Ahrom/Saptono', scoreA: null, scoreB: null },
+      { id: 13, round: 'Ronde 4', courtTime: 'Laga #13', teamA: 'Purnomo/Rauf', teamB: 'Fajar/Sujali', scoreA: null, scoreB: null },
+      { id: 14, round: 'Ronde 4', courtTime: 'Laga #14', teamA: 'RES/Sudarmaji', teamB: 'Anang/Zyn', scoreA: null, scoreB: null },
+      { id: 15, round: 'Ronde 4', courtTime: 'Laga #15', teamA: 'Amirul/Eri', teamB: 'Ahrom/Saptono', scoreA: null, scoreB: null },
+      { id: 16, round: 'Ronde 4', courtTime: 'Laga #16', teamA: 'Amel/Syaiful', teamB: 'Amar/Sigit', scoreA: null, scoreB: null },
+      { id: 17, round: 'Ronde 5', courtTime: 'Laga #17', teamA: 'Purnomo/Rauf', teamB: 'Anang/Zyn', scoreA: null, scoreB: null },
+      { id: 18, round: 'Ronde 5', courtTime: 'Laga #18', teamA: 'Fajar/Sujali', teamB: 'Ahrom/Saptono', scoreA: null, scoreB: null },
+      { id: 19, round: 'Ronde 5', courtTime: 'Laga #19', teamA: 'RES/Sudarmaji', teamB: 'Amar/Sigit', scoreA: null, scoreB: null },
+      { id: 20, round: 'Ronde 5', courtTime: 'Laga #20', teamA: 'Amirul/Eri', teamB: 'Amel/Syaiful', scoreA: null, scoreB: null },
+      { id: 21, round: 'Ronde 6', courtTime: 'Laga #21', teamA: 'Purnomo/Rauf', teamB: 'Ahrom/Saptono', scoreA: null, scoreB: null },
+      { id: 22, round: 'Ronde 6', courtTime: 'Laga #22', teamA: 'Anang/Zyn', teamB: 'Amar/Sigit', scoreA: null, scoreB: null },
+      { id: 23, round: 'Ronde 6', courtTime: 'Laga #23', teamA: 'Fajar/Sujali', teamB: 'Amel/Syaiful', scoreA: null, scoreB: null },
+      { id: 24, round: 'Ronde 6', courtTime: 'Laga #24', teamA: 'RES/Sudarmaji', teamB: 'Amirul/Eri', scoreA: null, scoreB: null },
+      { id: 25, round: 'Ronde 7', courtTime: 'Laga #25', teamA: 'Purnomo/Rauf', teamB: 'Amar/Sigit', scoreA: null, scoreB: null },
+      { id: 26, round: 'Ronde 7', courtTime: 'Laga #26', teamA: 'Ahrom/Saptono', teamB: 'Amel/Syaiful', scoreA: null, scoreB: null },
+      { id: 27, round: 'Ronde 7', courtTime: 'Laga #27', teamA: 'Anang/Zyn', teamB: 'Amirul/Eri', scoreA: null, scoreB: null },
+      { id: 28, round: 'Ronde 7', courtTime: 'Laga #28', teamA: 'Fajar/Sujali', teamB: 'RES/Sudarmaji', scoreA: null, scoreB: null }
+    ];
+
+    /**
+     * INISIALISASI SAAT HALAMAN DIMUAT
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Muat data awal dari struktur file Rival Badminton Tournament agar tampilan langsung siap
+      APP_STATE.participants = JSON.parse(JSON.stringify(DEMO_PARTICIPANTS));
+      APP_STATE.matches = DEMO_RAW_MATCHES.map(evaluateMatch);
+      APP_STATE.standings = calculateStandings(APP_STATE.participants, APP_STATE.matches);
+      populateTeamFilterDropdown();
+      renderAll();
+
+      // Cek parameter URL (?id=... & ?title=...) terlebih dahulu agar link share dapat menimpa default jika perlu
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlSheetId = urlParams.get('id');
+      const urlTitle = urlParams.get('title');
+
+      // Cek localStorage
+      const savedConfig = JSON.parse(localStorage.getItem('badminton_gsheet_config') || '{}');
+
+      if (urlTitle) {
+        APP_STATE.tournamentTitle = urlTitle;
+      } else if (savedConfig.tournamentTitle) {
+        APP_STATE.tournamentTitle = savedConfig.tournamentTitle;
+      }
+
+      if (savedConfig.sheetStandingsName) APP_STATE.sheetStandingsName = savedConfig.sheetStandingsName;
+      if (savedConfig.sheetMatchesName) APP_STATE.sheetMatchesName = savedConfig.sheetMatchesName;
+
+      updateTitleUI();
+
+      // Prioritas koneksi: 1) Parameter URL ?id=..., 2) localStorage, 3) DEFAULT_SHEET_ID
+      const activeSheetId = urlSheetId
+        ? extractSheetId(urlSheetId)
+        : (savedConfig.sheetId || DEFAULT_SHEET_ID);
+
+      if (activeSheetId) {
+        APP_STATE.sheetId = activeSheetId;
+        APP_STATE.mode = 'sheets';
+        fetchFromGoogleSheets(activeSheetId);
+      } else {
+        loadDemoData(false);
+      }
+
+      startAutoRefresh();
+    });
+
+    /**
+     * EKSTRAK ID SPREADSHEET DARI URL LENGKAP ATAU ID LANGSUNG
+     */
+    function extractSheetId(input) {
+      if (!input) return '';
+      const trimmed = input.trim();
+      const match = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : trimmed;
+    }
+
+    /**
+     * VALIDASI & EVALUASI STATUS PERTANDINGAN RALLY POINT 42 TANPA DEUCE
+     * Aturan:
+     * - Jika kedua skor kosong -> 'belum' (Belum Main)
+     * - Jika salah satu = 42 dan lawannya 0..41 -> 'selesai' (Selesai)
+     * - Jika skor > 42 atau seri 42-42 atau negatif -> 'error' (Cek Skor)
+     * - Jika keduanya < 42 (dan minimal salah satu terisi) -> 'berlangsung' (Sedang Main)
+     */
+    function evaluateMatch(raw) {
+      const sA = raw.scoreA !== null && raw.scoreA !== '' && !isNaN(raw.scoreA) ? Number(raw.scoreA) : null;
+      const sB = raw.scoreB !== null && raw.scoreB !== '' && !isNaN(raw.scoreB) ? Number(raw.scoreB) : null;
+
+      let status = 'belum';
+      let winner = '';
+
+      if (sA === null && sB === null) {
+        status = 'belum';
+      } else {
+        const valA = sA ?? 0;
+        const valB = sB ?? 0;
+
+        if (valA < 0 || valB < 0 || valA > 42 || valB > 42 || (valA === 42 && valB === 42)) {
+          status = 'error';
+        } else if (valA === 42 && valB <= 41) {
+          status = 'selesai';
+          winner = raw.teamA;
+        } else if (valB === 42 && valA <= 41) {
+          status = 'selesai';
+          winner = raw.teamB;
+        } else {
+          status = 'berlangsung';
+        }
+      }
+
+      return {
+        ...raw,
+        scoreA: sA,
+        scoreB: sB,
+        status,
+        winner
+      };
+    }
+
+    /**
+     * KALKULASI KLASEMEN OTOMATIS DARI DATA PERTANDINGAN YANG BERSTATUS 'selesai'
+     * Urutan Tie-Break: Menang -> Selisih Poin -> Total Poin (+)
+     */
+    function calculateStandings(participants, matches) {
+      const statsMap = new Map();
+
+      // Inisialisasi setiap peserta dari daftar peserta
+      participants.forEach((p, idx) => {
+        statsMap.set(p.name.trim(), {
+          seed: idx + 1,
+          name: p.name.trim(),
+          club: p.club || '',
+          played: 0,
+          won: 0,
+          lost: 0,
+          pointsFor: 0,
+          pointsAgainst: 0,
+          pointDiff: 0
+        });
+      });
+
+      // Pastikan jika ada nama tim di jadwal yang belum ada di daftar peserta tetap terhitung
+      matches.forEach(m => {
+        [m.teamA, m.teamB].forEach(tName => {
+          if (tName && !statsMap.has(tName.trim())) {
+            statsMap.set(tName.trim(), {
+              seed: statsMap.size + 1,
+              name: tName.trim(),
+              club: '',
+              played: 0,
+              won: 0,
+              lost: 0,
+              pointsFor: 0,
+              pointsAgainst: 0,
+              pointDiff: 0
+            });
+          }
+        });
+      });
+
+      // Akumulasi hanya dari pertandingan dengan status === 'selesai'
+      matches.forEach(m => {
+        if (m.status !== 'selesai') return;
+
+        const teamAObj = statsMap.get(m.teamA.trim());
+        const teamBObj = statsMap.get(m.teamB.trim());
+
+        if (teamAObj && teamBObj) {
+          teamAObj.played += 1;
+          teamBObj.played += 1;
+
+          teamAObj.pointsFor += m.scoreA;
+          teamAObj.pointsAgainst += m.scoreB;
+
+          teamBObj.pointsFor += m.scoreB;
+          teamBObj.pointsAgainst += m.scoreA;
+
+          if (m.winner === m.teamA) {
+            teamAObj.won += 1;
+            teamBObj.lost += 1;
+          } else if (m.winner === m.teamB) {
+            teamBObj.won += 1;
+            teamAObj.lost += 1;
+          }
+        }
+      });
+
+      const list = Array.from(statsMap.values()).map(item => ({
+        ...item,
+        pointDiff: item.pointsFor - item.pointsAgainst
+      }));
+
+      // Urutkan otomatis: Menang DESC -> Selisih Poin DESC -> Poin (+) DESC -> Seed ASC
+      list.sort((a, b) => {
+        if (b.won !== a.won) return b.won - a.won;
+        if (b.pointDiff !== a.pointDiff) return b.pointDiff - a.pointDiff;
+        if (b.pointsFor !== a.pointsFor) return b.pointsFor - a.pointsFor;
+        return a.seed - b.seed;
+      });
+
+      return list.map((item, idx) => ({
+        ...item,
+        rank: idx + 1
+      }));
+    }
+
+    /**
+     * MUAT DATA SIMULASI / DEMO
+     */
+    function loadDemoData(showToast = true) {
+      APP_STATE.mode = 'demo';
+      APP_STATE.participants = JSON.parse(JSON.stringify(DEMO_PARTICIPANTS));
+      APP_STATE.matches = DEMO_RAW_MATCHES.map(evaluateMatch);
+      APP_STATE.standings = calculateStandings(APP_STATE.participants, APP_STATE.matches);
+
+      populateTeamFilterDropdown();
+      updateConnectionBadge('demo');
+      updateLastUpdated();
+      renderAll();
+
+      if (showToast) {
+        showAlert('info', 'Mode Offline / Jadwal Lokal Aktif', 'Menampilkan 8 pasangan dan 28 jadwal pertandingan Rival Badminton Tournament. Klik "Hubungkan Sheet" untuk sinkronisasi ulang ke Google Sheets.');
+      } else {
+        hideAlert();
+      }
+    }
+
+    /**
+     * PENGAMBILAN DATA DARI GOOGLE SHEETS MENGGUNAKAN JSONP (BEBAS CORS)
+     */
+    function fetchGvizJsonp(sheetId, sheetName) {
+      return new Promise((resolve, reject) => {
+        const callbackName = 'gvizCb_' + Math.random().toString(36).substring(2, 10);
+        const timeoutMs = 10000;
+        let script = document.createElement('script');
+
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error(`Timeout saat memuat sheet "${sheetName}". Periksa koneksi internet atau akses publik spreadsheet.`));
+        }, timeoutMs);
+
+        function cleanup() {
+          clearTimeout(timer);
+          if (script && script.parentNode) script.parentNode.removeChild(script);
+          delete window[callbackName];
+        }
+
+        window[callbackName] = function(response) {
+          cleanup();
+          if (!response || response.status === 'error') {
+            const msg = response?.errors?.[0]?.detailed_message || `Sheet "${sheetName}" tidak ditemukan atau tidak dapat diakses.`;
+            reject(new Error(msg));
+            return;
+          }
+          resolve(response.table);
+        };
+
+        const encodedSheet = encodeURIComponent(sheetName);
+        const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:${callbackName}&sheet=${encodedSheet}&_ts=${Date.now()}`;
+
+        script.src = url;
+        script.onerror = function() {
+          cleanup();
+          reject(new Error('Gagal terhubung ke Google Sheets. Pastikan ID Spreadsheet benar dan pengaturan berbagi diset ke "Siapa saja yang memiliki link (Viewer)".'));
+        };
+
+        document.head.appendChild(script);
+      });
+    }
+
+    /**
+     * PARSING DATA DARI GOOGLE VISUALIZATION TABLE
+     * Mendukung sheet Jadwal baik DENGAN kolom Ronde & Lap/Waktu maupun TANPA kolom tersebut!
+     */
+    async function fetchFromGoogleSheets(sheetId) {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('spin-active');
+
+      try {
+        // Ambil kedua sheet secara paralel
+        const [standingsTable, matchesTable] = await Promise.all([
+          fetchGvizJsonp(sheetId, APP_STATE.sheetStandingsName),
+          fetchGvizJsonp(sheetId, APP_STATE.sheetMatchesName)
+        ]);
+
+        // 1. Parse Daftar Peserta dari Sheet "Klasemen & Peserta"
+        const parsedParticipants = parseParticipantsFromTable(standingsTable);
+
+        // 2. Parse Jadwal & Hasil dari Sheet "Jadwal & Hasil"
+        const parsedMatches = parseMatchesFromTable(matchesTable);
+
+        if (parsedMatches.length === 0) {
+          throw new Error('Data jadwal pertandingan tidak terbaca. Pastikan struktur kolom pada sheet "Jadwal & Hasil" sesuai template.');
+        }
+
+        APP_STATE.mode = 'sheets';
+        APP_STATE.sheetId = sheetId;
+        APP_STATE.participants = parsedParticipants.length > 0 ? parsedParticipants : APP_STATE.participants;
+        APP_STATE.matches = parsedMatches.map(evaluateMatch);
+        APP_STATE.standings = calculateStandings(APP_STATE.participants, APP_STATE.matches);
+
+        populateTeamFilterDropdown();
+        updateConnectionBadge('sheets');
+        updateLastUpdated();
+        hideAlert();
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        updateConnectionBadge('error');
+        showAlert(
+          'error',
+          'Menunggu Akses Publik Google Sheets',
+          'Tidak dapat membaca data langsung dari Google Sheets (' + err.message + '). Buka Google Sheets Anda → klik tombol Bagikan (Share) → ubah Akses Umum menjadi "Siapa saja yang memiliki link" (Pengakses Lihat / Viewer), lalu klik Refresh.'
+        );
+      } finally {
+        icon.classList.remove('spin-active');
+      }
+    }
+
+    /**
+     * HELPER: EKSTRAK NILAI SEL GVIZ
+     */
+    function getCellVal(row, colIndex) {
+      if (!row || !row.c || !row.c[colIndex]) return null;
+      const cell = row.c[colIndex];
+      return cell.v !== undefined && cell.v !== null ? cell.v : null;
+    }
+
+    /**
+     * PARSER DAFTAR PESERTA & KLUB DARI SHEET "Klasemen & Peserta"
+     */
+    function parseParticipantsFromTable(table) {
+      const participants = [];
+      if (!table || !table.rows) return participants;
+
+      for (let r = 0; r < Math.min(20, table.rows.length); r++) {
+        const row = table.rows[r];
+        const colA = getCellVal(row, 0);
+        const colB = getCellVal(row, 1);
+        const colC = getCellVal(row, 2);
+
+        if (colA && /^P\d+$/i.test(String(colA).trim()) && colB) {
+          participants.push({
+            id: participants.length + 1,
+            name: String(colB).trim(),
+            club: colC ? String(colC).trim() : ''
+          });
+        }
+      }
+
+      return participants;
+    }
+
+    /**
+     * PARSER JADWAL & HASIL PERTANDINGAN (MENDUKUNG FORMAT 8 KOLOM MAUPUN 10 KOLOM)
+     * Format 8 Kolom (Rival Badminton Tournament.xlsx):
+     *   Col 0: No | Col 1: Pasangan A | Col 2: Pasangan B | Col 3: Skor A | Col 4: Skor B | Col 5: Selisih | Col 6: Pemenang | Col 7: Status
+     */
+    function parseMatchesFromTable(table) {
+      const matches = [];
+      if (!table || !table.rows) return matches;
+
+      // Default untuk struktur 8 kolom milik Rival Badminton Tournament.xlsx
+      let colIdx = {
+        no: 0,
+        round: -1,
+        courtTime: -1,
+        teamA: 1,
+        teamB: 2,
+        skorA: 3,
+        skorB: 4
+      };
+
+      let headerRowIndex = -1;
+
+      for (let r = 0; r < Math.min(10, table.rows.length); r++) {
+        const row = table.rows[r];
+        if (!row || !row.c) continue;
+
+        const rowTexts = row.c.map(c => (c && c.v !== null ? String(c.v).toLowerCase().trim() : ''));
+        const idxTeamA = rowTexts.findIndex(t => t.includes('pasangan a') || t === 'tim a');
+        const idxTeamB = rowTexts.findIndex(t => t.includes('pasangan b') || t === 'tim b');
+
+        if (idxTeamA !== -1 && idxTeamB !== -1) {
+          headerRowIndex = r;
+          colIdx.teamA = idxTeamA;
+          colIdx.teamB = idxTeamB;
+
+          const idxNo = rowTexts.findIndex(t => t === 'no' || t === 'no.');
+          const idxRound = rowTexts.findIndex(t => t.includes('ronde') || t.includes('babak'));
+          const idxCourt = rowTexts.findIndex(t => t.includes('lap') || t.includes('waktu'));
+          const idxSkorA = rowTexts.findIndex(t => t.includes('skor a') || t === 'poin a');
+          const idxSkorB = rowTexts.findIndex(t => t.includes('skor b') || t === 'poin b');
+
+          if (idxNo !== -1) colIdx.no = idxNo;
+          colIdx.round = idxRound;
+          colIdx.courtTime = idxCourt;
+          colIdx.skorA = idxSkorA !== -1 ? idxSkorA : idxTeamB + 1;
+          colIdx.skorB = idxSkorB !== -1 ? idxSkorB : idxTeamB + 2;
+          break;
+        }
+      }
+
+      const startRow = headerRowIndex !== -1 ? headerRowIndex + 1 : 0;
+
+      for (let r = startRow; r < table.rows.length; r++) {
+        const row = table.rows[r];
+        const teamAVal = getCellVal(row, colIdx.teamA);
+        const teamBVal = getCellVal(row, colIdx.teamB);
+
+        if (!teamAVal || !teamBVal) continue;
+        const teamAStr = String(teamAVal).trim();
+        const teamBStr = String(teamBVal).trim();
+        if (!teamAStr || !teamBStr || teamAStr.toLowerCase().includes('pasangan a')) continue;
+
+        const noVal = getCellVal(row, colIdx.no);
+        const roundVal = colIdx.round !== -1 ? getCellVal(row, colIdx.round) : null;
+        const courtVal = colIdx.courtTime !== -1 ? getCellVal(row, colIdx.courtTime) : null;
+        const rawScoreA = getCellVal(row, colIdx.skorA);
+        const rawScoreB = getCellVal(row, colIdx.skorB);
+
+        const matchNum = typeof noVal === 'number' ? noVal : matches.length + 1;
+        const fallbackRound = `Ronde ${Math.ceil(matchNum / 4)}`;
+
+        matches.push({
+          id: matchNum,
+          round: roundVal ? String(roundVal).trim() : fallbackRound,
+          courtTime: courtVal ? String(courtVal).trim() : `Laga #${matchNum}`,
+          teamA: teamAStr,
+          teamB: teamBStr,
+          scoreA: rawScoreA,
+          scoreB: rawScoreB
+        });
+      }
+
+      return matches;
+    }
+
+    /**
+     * ISI DROPDOWN FILTER PER PASANGAN DI TAB JADWAL & HASIL
+     */
+    function populateTeamFilterDropdown() {
+      const select = document.getElementById('teamFilterSelect');
+      if (!select) return;
+      const currentVal = select.value;
+      const teams = APP_STATE.participants.length > 0
+        ? APP_STATE.participants.map(p => p.name)
+        : APP_STATE.standings.map(s => s.name);
+
+      select.innerHTML = `<option value="all">Semua Pasangan (${teams.length})</option>`;
+      teams.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        select.appendChild(opt);
+      });
+
+      if (teams.includes(currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    /**
+     * RENDER SELURUH KOMPONEN UI
+     */
+    function renderAll() {
+      renderProgressAndStats();
+      renderStandings();
+      renderMatches();
+      renderMatrix();
+    }
+
+    /**
+     * RENDER PROGRESS BAR & 3 KARTU SOROTAN
+     */
+    function renderProgressAndStats() {
+      const total = APP_STATE.matches.length || 28;
+      const completed = APP_STATE.matches.filter(m => m.status === 'selesai').length;
+      const ongoing = APP_STATE.matches.filter(m => m.status === 'berlangsung').length;
+      const notStarted = APP_STATE.matches.filter(m => m.status === 'belum').length;
+      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+      document.getElementById('completedCountText').textContent = completed;
+      document.getElementById('totalMatchesText').textContent = total;
+      document.getElementById('progressPercentText').textContent = `(${pct}%)`;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+
+      const ongoingPill = document.getElementById('ongoingPill');
+      if (ongoing > 0) {
+        ongoingPill.textContent = `${ongoing} Sedang Main`;
+        ongoingPill.classList.remove('hidden');
+      } else {
+        ongoingPill.classList.add('hidden');
+      }
+
+      // Update label filter pills di Tab 2
+      document.getElementById('badgeMatchesCount').textContent = total;
+      document.getElementById('filterBtn-all').textContent = `Semua (${total})`;
+      document.getElementById('filterBtn-selesai').textContent = `Selesai (${completed})`;
+      document.getElementById('filterBtn-berlangsung').textContent = `Berlangsung (${ongoing})`;
+      document.getElementById('filterBtn-belum').textContent = `Belum Main (${notStarted})`;
+
+      // Update 3 Kartu Statistik Sorotan
+      const standings = APP_STATE.standings;
+      if (standings.length > 0 && completed > 0) {
+        const leader = standings[0];
+        document.getElementById('statLeaderName').textContent = leader.name;
+        document.getElementById('statLeaderDetail').textContent = `${leader.won} Menang • Selisih ${leader.pointDiff > 0 ? '+' + leader.pointDiff : leader.pointDiff} poin`;
+
+        const topScorer = [...standings].sort((a, b) => b.pointsFor - a.pointsFor)[0];
+        document.getElementById('statTopPointsName').textContent = topScorer.name;
+        document.getElementById('statTopPointsDetail').textContent = `${topScorer.pointsFor} Poin dicetak (${topScorer.played} main)`;
+
+        const bestDiff = [...standings].sort((a, b) => b.pointDiff - a.pointDiff)[0];
+        const diffSign = bestDiff.pointDiff > 0 ? `+${bestDiff.pointDiff}` : bestDiff.pointDiff;
+        document.getElementById('statBestDiffName').textContent = bestDiff.name;
+        document.getElementById('statBestDiffDetail').textContent = `Selisih ${diffSign} poin (${bestDiff.pointsFor} - ${bestDiff.pointsAgainst})`;
+      } else {
+        document.getElementById('statLeaderName').textContent = standings[0]?.name || 'Belum Dimulai';
+        document.getElementById('statLeaderDetail').textContent = 'Menunggu hasil pertandingan';
+        document.getElementById('statTopPointsName').textContent = '-';
+        document.getElementById('statTopPointsDetail').textContent = '0 Poin dicetak';
+        document.getElementById('statBestDiffName').textContent = '-';
+        document.getElementById('statBestDiffDetail').textContent = 'Selisih 0 poin';
+      }
+    }
+
+    /**
+     * RENDER TAB 1: TABEL KLASEMEN SEMENTARA
+     */
+    function renderStandings() {
+      const tbody = document.getElementById('standingsTableBody');
+      tbody.innerHTML = '';
+
+      APP_STATE.standings.forEach(team => {
+        const tr = document.createElement('tr');
+        const isTop3 = team.rank <= 3 && team.played > 0;
+        tr.className = `transition hover:bg-emerald-50/50 ${isTop3 ? 'bg-amber-50/25' : ''}`;
+
+        // Badge Rank (Emas, Perak, Perunggu)
+        let rankBadgeHtml = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-mono font-bold text-xs bg-slate-100 text-slate-600">${team.rank}</span>`;
+        if (team.rank === 1) {
+          rankBadgeHtml = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-mono font-extrabold text-xs bg-amber-400 text-navy-950 shadow-sm ring-2 ring-amber-200">1</span>`;
+        } else if (team.rank === 2) {
+          rankBadgeHtml = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-mono font-extrabold text-xs bg-slate-300 text-slate-900 shadow-sm">2</span>`;
+        } else if (team.rank === 3) {
+          rankBadgeHtml = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-mono font-extrabold text-xs bg-amber-700/85 text-white shadow-sm">3</span>`;
+        }
+
+        // Format warna Selisih Poin
+        let diffClass = 'text-slate-500 bg-slate-100';
+        let diffText = '0';
+        if (team.pointDiff > 0) {
+          diffClass = 'text-emerald-700 bg-emerald-100/80 border border-emerald-200';
+          diffText = `+${team.pointDiff}`;
+        } else if (team.pointDiff < 0) {
+          diffClass = 'text-rose-700 bg-rose-100/80 border border-rose-200';
+          diffText = `${team.pointDiff}`;
+        }
+
+        tr.innerHTML = `
+          <td class="py-3.5 px-3 sm:px-4 text-center">${rankBadgeHtml}</td>
+          <td class="py-3.5 px-3 sm:px-4">
+            <div class="font-bold text-slate-900 text-sm">${escapeHtml(team.name)}</div>
+            ${team.club ? `<div class="text-[11px] text-slate-500 font-medium">${escapeHtml(team.club)}</div>` : ''}
+          </td>
+          <td class="py-3.5 px-2.5 sm:px-3 text-center font-mono font-semibold text-slate-700">${team.played}</td>
+          <td class="py-3.5 px-2.5 sm:px-3 text-center font-mono font-extrabold text-emerald-700">${team.won}</td>
+          <td class="py-3.5 px-2.5 sm:px-3 text-center font-mono font-semibold text-rose-600">${team.lost}</td>
+          <td class="py-3.5 px-2.5 sm:px-3 text-center font-mono font-semibold text-slate-700">${team.pointsFor}</td>
+          <td class="py-3.5 px-2.5 sm:px-3 text-center font-mono font-medium text-slate-500">${team.pointsAgainst}</td>
+          <td class="py-3.5 px-3 sm:px-4 text-center">
+            <span class="inline-block px-2.5 py-0.5 rounded-lg font-mono font-bold text-xs ${diffClass}">
+              ${diffText}
+            </span>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    /**
+     * RENDER TAB 2: KARTU JADWAL & HASIL PERTANDINGAN
+     */
+    function renderMatches() {
+      const grid = document.getElementById('matchesGrid');
+      const emptyState = document.getElementById('matchesEmptyState');
+      const searchInput = document.getElementById('matchSearchInput');
+      const teamSelect = document.getElementById('teamFilterSelect');
+      const clearBtn = document.getElementById('clearSearchBtn');
+
+      const query = searchInput.value.toLowerCase().trim();
+      const selectedTeam = teamSelect ? teamSelect.value : 'all';
+
+      if (query.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      // Buat peta klub untuk menampilkan nama PB di kartu pertandingan
+      const clubMap = new Map();
+      APP_STATE.participants.forEach(p => {
+        if (p.club) clubMap.set(p.name.trim(), p.club);
+      });
+
+      const filtered = APP_STATE.matches.filter(m => {
+        const matchesStatus = APP_STATE.matchFilter === 'all' || m.status === APP_STATE.matchFilter;
+        const matchesTeam = selectedTeam === 'all' || m.teamA === selectedTeam || m.teamB === selectedTeam;
+        const clubA = (clubMap.get(m.teamA) || '').toLowerCase();
+        const clubB = (clubMap.get(m.teamB) || '').toLowerCase();
+        const matchesQuery = !query ||
+          m.teamA.toLowerCase().includes(query) ||
+          m.teamB.toLowerCase().includes(query) ||
+          clubA.includes(query) ||
+          clubB.includes(query) ||
+          m.round.toLowerCase().includes(query);
+        return matchesStatus && matchesTeam && matchesQuery;
+      });
+
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      grid.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(m => {
+        const card = document.createElement('div');
+
+        // Styling badge status
+        let statusBadge = '';
+        let cardBorder = 'border-slate-200/90';
+
+        if (m.status === 'selesai') {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">✓ Selesai</span>`;
+        } else if (m.status === 'berlangsung') {
+          cardBorder = 'border-amber-300 ring-2 ring-amber-400/20';
+          statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>Berlangsung</span>`;
+        } else if (m.status === 'error') {
+          cardBorder = 'border-rose-300 bg-rose-50/30';
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300">⚠ Cek Skor (Maks 42)</span>`;
+        } else {
+          statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">Belum Main</span>`;
+        }
+
+        const aWon = m.status === 'selesai' && m.winner === m.teamA;
+        const bWon = m.status === 'selesai' && m.winner === m.teamB;
+
+        const displayScoreA = m.scoreA !== null ? m.scoreA : '-';
+        const displayScoreB = m.scoreB !== null ? m.scoreB : '-';
+        const pointDiff = (m.status === 'selesai' && m.scoreA !== null && m.scoreB !== null)
+          ? Math.abs(m.scoreA - m.scoreB)
+          : null;
+
+        const clubAStr = clubMap.get(m.teamA) || '';
+        const clubBStr = clubMap.get(m.teamB) || '';
+
+        card.className = `bg-white rounded-2xl p-4 sm:p-5 shadow-sm border ${cardBorder} transition hover:shadow-md flex flex-col justify-between gap-3`;
+        card.innerHTML = `
+          <!-- Top Info: Nomor, Ronde & Status -->
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div class="flex items-center gap-2 text-xs text-slate-500 font-semibold">
+              <span class="px-2 py-0.5 rounded-md bg-navy-900 text-white font-mono text-[11px] font-bold">#${m.id}</span>
+              <span>${escapeHtml(m.round)}</span>
+              ${pointDiff !== null ? `<span class="text-slate-300">•</span><span class="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Selisih ${pointDiff}</span>` : ''}
+            </div>
+            ${statusBadge}
+          </div>
+
+          <!-- Baris Tim & Skor -->
+          <div class="space-y-2">
+            <!-- Pasangan A -->
+            <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl ${aWon ? 'bg-emerald-50 border border-emerald-200/80' : 'bg-slate-50/70'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0 ${aWon ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">A</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm sm:text-base truncate ${aWon ? 'font-extrabold text-emerald-950' : 'font-semibold text-slate-800'}">
+                      ${escapeHtml(m.teamA)}
+                    </span>
+                    ${aWon ? `<span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-400 text-navy-950 shrink-0">WIN</span>` : ''}
+                  </div>
+                  ${clubAStr ? `<div class="text-[11px] text-slate-500 truncate">${escapeHtml(clubAStr)}</div>` : ''}
+                </div>
+              </div>
+              <span class="font-mono text-lg sm:text-xl font-extrabold shrink-0 ${aWon ? 'text-emerald-700' : (m.status === 'berlangsung' ? 'text-amber-600' : 'text-slate-700')}">
+                ${displayScoreA}
+              </span>
+            </div>
+
+            <!-- Pasangan B -->
+            <div class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl ${bWon ? 'bg-emerald-50 border border-emerald-200/80' : 'bg-slate-50/70'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0 ${bWon ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">B</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm sm:text-base truncate ${bWon ? 'font-extrabold text-emerald-950' : 'font-semibold text-slate-800'}">
+                      ${escapeHtml(m.teamB)}
+                    </span>
+                    ${bWon ? `<span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-400 text-navy-950 shrink-0">WIN</span>` : ''}
+                  </div>
+                  ${clubBStr ? `<div class="text-[11px] text-slate-500 truncate">${escapeHtml(clubBStr)}</div>` : ''}
+                </div>
+              </div>
+              <span class="font-mono text-lg sm:text-xl font-extrabold shrink-0 ${bWon ? 'text-emerald-700' : (m.status === 'berlangsung' ? 'text-amber-600' : 'text-slate-700')}">
+                ${displayScoreB}
+              </span>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    /**
+     * RENDER TAB 3: MATRIKS HEAD-TO-HEAD (8x8)
+     */
+    function renderMatrix() {
+      const table = document.getElementById('matrixTable');
+      const teams = APP_STATE.participants.length > 0
+        ? APP_STATE.participants.map(p => p.name)
+        : APP_STATE.standings.map(s => s.name);
+
+      if (teams.length === 0) {
+        table.innerHTML = '<tr><td class="p-6 text-center text-slate-500">Data peserta belum tersedia</td></tr>';
+        return;
+      }
+
+      // Header Kolom
+      let theadHtml = `<thead><tr class="bg-navy-900 text-white">
+        <th class="p-3 text-left font-bold min-w-[150px] sticky left-0 bg-navy-900 z-10 border-r border-slate-700">Pasangan</th>`;
+
+      teams.forEach((tName, idx) => {
+        const shortName = tName.split('/')[0].trim();
+        theadHtml += `<th class="p-2.5 text-center font-bold min-w-[82px] border-l border-slate-700/70" title="${escapeHtml(tName)}">
+          <div class="text-[10px] text-emerald-300 font-mono">#${idx + 1}</div>
+          <div class="truncate max-w-[76px] mx-auto">${escapeHtml(shortName)}</div>
+        </th>`;
+      });
+      theadHtml += `</tr></thead>`;
+
+      // Isi Baris
+      let tbodyHtml = `<tbody class="divide-y divide-slate-200">`;
+
+      teams.forEach((rowTeam, rIdx) => {
+        tbodyHtml += `<tr>
+          <td class="p-3 font-bold text-slate-800 bg-slate-50 sticky left-0 z-10 border-r border-slate-200 whitespace-nowrap">
+            <span class="inline-block w-5 text-center font-mono text-[11px] text-slate-400 mr-1">${rIdx + 1}.</span>
+            ${escapeHtml(rowTeam)}
+          </td>`;
+
+        teams.forEach((colTeam, cIdx) => {
+          if (rIdx === cIdx) {
+            tbodyHtml += `<td class="p-2.5 text-center bg-slate-200/80 text-slate-400 font-bold border-l border-slate-200">—</td>`;
+            return;
+          }
+
+          // Cari pertandingan antara rowTeam dan colTeam
+          const match = APP_STATE.matches.find(m =>
+            (m.teamA === rowTeam && m.teamB === colTeam) ||
+            (m.teamA === colTeam && m.teamB === rowTeam)
+          );
+
+          if (!match || match.status === 'belum') {
+            tbodyHtml += `<td class="p-2.5 text-center text-slate-400 bg-white border-l border-slate-100 font-mono text-[11px]">vs</td>`;
+            return;
+          }
+
+          const isRowTeamA = match.teamA === rowTeam;
+          const rowScore = isRowTeamA ? match.scoreA : match.scoreB;
+          const colScore = isRowTeamA ? match.scoreB : match.scoreA;
+
+          if (match.status === 'selesai') {
+            const rowWon = rowScore === 42;
+            const cellClass = rowWon
+              ? 'bg-emerald-100/90 text-emerald-900 font-extrabold'
+              : 'bg-rose-50/90 text-rose-700 font-semibold';
+
+            tbodyHtml += `<td class="p-2.5 text-center font-mono border-l border-slate-200/70 ${cellClass}">
+              ${rowScore} - ${colScore}
+            </td>`;
+          } else if (match.status === 'berlangsung') {
+            tbodyHtml += `<td class="p-2.5 text-center font-mono border-l border-slate-200/70 bg-amber-50 text-amber-800 font-bold" title="Sedang berlangsung">
+              ${rowScore ?? 0} - ${colScore ?? 0}*
+            </td>`;
+          } else {
+            tbodyHtml += `<td class="p-2.5 text-center font-mono border-l border-slate-200/70 bg-rose-100 text-rose-800 font-bold">!</td>`;
+          }
+        });
+
+        tbodyHtml += `</tr>`;
+      });
+
+      tbodyHtml += `</tbody>`;
+      table.innerHTML = theadHtml + tbodyHtml;
+    }
+
+    /**
+     * KONTROL NAVIGASI TAB & FILTER
+     */
+    function switchTab(tabName) {
+      APP_STATE.currentTab = tabName;
+
+      const tabs = ['standings', 'matches', 'matrix'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        const view = document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`);
+
+        if (t === tabName) {
+          btn.className = 'flex-1 min-w-[135px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-court-800 text-white shadow-sm';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'flex-1 min-w-[135px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-100';
+          view.classList.add('hidden');
+        }
+      });
+    }
+
+    function setMatchFilter(filterKey) {
+      APP_STATE.matchFilter = filterKey;
+      const keys = ['all', 'selesai', 'berlangsung', 'belum'];
+      keys.forEach(k => {
+        const btn = document.getElementById(`filterBtn-${k}`);
+        if (k === filterKey) {
+          btn.className = 'filter-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-court-800 text-white transition shrink-0';
+        } else {
+          btn.className = 'filter-pill px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition shrink-0';
+        }
+      });
+      renderMatches();
+    }
+
+    function clearSearch() {
+      document.getElementById('matchSearchInput').value = '';
+      renderMatches();
+    }
+
+    /**
+     * AUTO REFRESH & MANUAL REFRESH
+     */
+    function manualRefresh() {
+      if (APP_STATE.mode === 'sheets' && APP_STATE.sheetId) {
+        fetchFromGoogleSheets(APP_STATE.sheetId);
+      } else {
+        const icon = document.getElementById('refreshIcon');
+        icon.classList.add('spin-active');
+        setTimeout(() => {
+          icon.classList.remove('spin-active');
+          updateLastUpdated();
+          renderAll();
+        }, 450);
+      }
+    }
+
+    function toggleAutoRefresh() {
+      APP_STATE.autoRefresh = !APP_STATE.autoRefresh;
+      const label = document.getElementById('autoRefreshLabel');
+      const dot = document.getElementById('autoRefreshDot');
+
+      if (APP_STATE.autoRefresh) {
+        label.textContent = 'ON';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        startAutoRefresh();
+      } else {
+        label.textContent = 'OFF';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        if (APP_STATE.autoRefreshTimer) clearInterval(APP_STATE.autoRefreshTimer);
+      }
+    }
+
+    function startAutoRefresh() {
+      if (APP_STATE.autoRefreshTimer) clearInterval(APP_STATE.autoRefreshTimer);
+      APP_STATE.autoRefreshTimer = setInterval(() => {
+        if (APP_STATE.autoRefresh && APP_STATE.mode === 'sheets' && APP_STATE.sheetId) {
+          fetchFromGoogleSheets(APP_STATE.sheetId);
+        }
+      }, 30000);
+    }
+
+    /**
+     * MODAL KONFIGURASI GOOGLE SHEETS
+     */
+    function openConfigModal() {
+      document.getElementById('inputTournamentTitle').value = APP_STATE.tournamentTitle;
+      document.getElementById('inputSheetId').value = APP_STATE.sheetId;
+      document.getElementById('inputSheetStandings').value = APP_STATE.sheetStandingsName;
+      document.getElementById('inputSheetMatches').value = APP_STATE.sheetMatchesName;
+
+      updateShareUrlBox();
+      document.getElementById('configModal').classList.remove('hidden');
+    }
+
+    function closeConfigModal() {
+      document.getElementById('configModal').classList.add('hidden');
+    }
+
+    function saveAndConnectSheet() {
+      const rawId = document.getElementById('inputSheetId').value;
+      const extractedId = extractSheetId(rawId);
+
+      if (!extractedId) {
+        showAlert('error', 'ID Spreadsheet Kosong', 'Silakan masukkan ID atau URL Google Sheets Anda terlebih dahulu.');
+        closeConfigModal();
+        return;
+      }
+
+      const customTitle = document.getElementById('inputTournamentTitle').value.trim();
+      if (customTitle) {
+        APP_STATE.tournamentTitle = customTitle;
+      }
+
+      const sStandings = document.getElementById('inputSheetStandings').value.trim();
+      const sMatches = document.getElementById('inputSheetMatches').value.trim();
+      if (sStandings) APP_STATE.sheetStandingsName = sStandings;
+      if (sMatches) APP_STATE.sheetMatchesName = sMatches;
+
+      APP_STATE.sheetId = extractedId;
+      APP_STATE.mode = 'sheets';
+
+      // Simpan ke localStorage
+      localStorage.setItem('badminton_gsheet_config', JSON.stringify({
+        sheetId: APP_STATE.sheetId,
+        tournamentTitle: APP_STATE.tournamentTitle,
+        sheetStandingsName: APP_STATE.sheetStandingsName,
+        sheetMatchesName: APP_STATE.sheetMatchesName
+      }));
+
+      // Perbarui URL browser tanpa reload agar siap dibagikan
+      try {
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set('id', extractedId);
+        if (customTitle) newUrl.searchParams.set('title', customTitle);
+        window.history.replaceState({}, '', newUrl.toString());
+      } catch (e) {
+        // Abaikan jika dijalankan pada environment sandbox tertentu
+      }
+
+      updateTitleUI();
+      updateShareUrlBox();
+      closeConfigModal();
+      fetchFromGoogleSheets(extractedId);
+    }
+
+    function useDemoFromModal() {
+      localStorage.removeItem('badminton_gsheet_config');
+      APP_STATE.sheetId = '';
+      try {
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, '', cleanUrl);
+      } catch (e) {}
+      closeConfigModal();
+      loadDemoData(true);
+    }
+
+    function updateShareUrlBox() {
+      const section = document.getElementById('shareLinkSection');
+      const input = document.getElementById('shareableUrlInput');
+
+      if (APP_STATE.sheetId) {
+        section.classList.remove('hidden');
+        const baseUrl = window.location.href.split('?')[0];
+        const params = new URLSearchParams();
+        params.set('id', APP_STATE.sheetId);
+        if (APP_STATE.tournamentTitle && APP_STATE.tournamentTitle !== 'RIVAL BADMINTON TOURNAMENT') {
+          params.set('title', APP_STATE.tournamentTitle);
+        }
+        input.value = `${baseUrl}?${params.toString()}`;
+      } else {
+        section.classList.add('hidden');
+      }
+    }
+
+    function copyCurrentPageUrl() {
+      const baseUrl = window.location.href.split('?')[0];
+      const params = new URLSearchParams();
+      if (APP_STATE.sheetId) params.set('id', APP_STATE.sheetId);
+      const shareUrl = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      const label = document.getElementById('quickShareLabel');
+      if (label) {
+        const orig = label.textContent;
+        label.textContent = 'Link Tersalin!';
+        setTimeout(() => { label.textContent = orig; }, 2000);
+      }
+    }
+
+    function copyShareLink() {
+      const input = document.getElementById('shareableUrlInput');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      document.execCommand('copy');
+
+      const btn = document.getElementById('btnCopyShare');
+      const originalText = btn.textContent;
+      btn.textContent = 'Tersalin!';
+      btn.classList.replace('bg-navy-900', 'bg-emerald-600');
+      setTimeout(() => {
+        btn.textContent = originalText;
+        btn.classList.replace('bg-emerald-600', 'bg-navy-900');
+      }, 2000);
+    }
+
+    /**
+     * HELPER UI: BADGE KONEKSI, ALERT BANNER, WAKTU UPDATE & ESCAPE HTML
+     */
+    function updateTitleUI() {
+      document.getElementById('tournamentTitleDisplay').textContent = APP_STATE.tournamentTitle;
+      document.title = `Live Score • ${APP_STATE.tournamentTitle}`;
+    }
+
+    function updateConnectionBadge(status) {
+      // Elemen badge disembunyikan dari UI peserta
+    }
+
+    function updateLastUpdated() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('lastUpdatedText').textContent = `${timeStr} WIB`;
+    }
+
+    function showAlert(type, title, message) {
+      const banner = document.getElementById('alertBanner');
+      const box = document.getElementById('alertBox');
+      const icon = document.getElementById('alertIcon');
+
+      document.getElementById('alertTitle').textContent = title;
+      document.getElementById('alertMessage').textContent = message;
+
+      if (type === 'error') {
+        box.className = 'rounded-2xl p-4 border bg-rose-50 border-rose-200 text-rose-900 flex items-start justify-between gap-3 shadow-sm';
+        icon.innerHTML = `<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+      } else {
+        box.className = 'rounded-2xl p-4 border bg-sky-50 border-sky-200 text-sky-900 flex items-start justify-between gap-3 shadow-sm';
+        icon.innerHTML = `<svg class="w-5 h-5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+      }
+
+      banner.classList.remove('hidden');
+    }
+
+    function hideAlert() {
+      document.getElementById('alertBanner').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
