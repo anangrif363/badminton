@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rekapitulasi Pemain &amp; Saldo — 2027</title>
 
+  <!-- Favicon (Menggunakan file favicon.png di repository GitHub Anda + fallback SVG shuttlecock) -->
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="alternate icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ffffff'/%3E%3Cpath d='M24 72 C22 82 32 86 38 78 L42 72 L30 64 Z' fill='%230ea5e9' stroke='%230f172a' stroke-width='4'/%3E%3Cpath d='M33 62 L52 22 L56 32 L38 65 Z' fill='%2310b981' stroke='%230f172a' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M38 66 L76 30 L74 44 L42 69 Z' fill='%23f59e0b' stroke='%230f172a' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M42 70 L74 52 L69 62 L44 73 Z' fill='%23ef4444' stroke='%230f172a' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
@@ -263,6 +268,7 @@
             <label for="month-select" class="text-xs font-semibold text-indigo-100">Periode:</label>
             <select id="month-select" onchange="changeMonth(this.value)"
               class="bg-white text-slatex-900 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-lg cursor-pointer outline-none focus:ring-2 focus:ring-sky-400 shadow-sm">
+              <option value="tahun2027">Tahun 2027</option>
               <option value="januari">Januari 2027</option>
               <option value="februari">Februari 2027</option>
               <option value="maret">Maret 2027</option>
@@ -450,9 +456,15 @@
     ];
 
     /**
-     * KONFIGURASI GOOGLE SHEET ID TAHUN 2027 (JANUARI - DESEMBER 2027)
+     * KONFIGURASI GOOGLE SHEET ID TAHUN 2027 (JANUARI - DESEMBER 2027 + REKAP TAHUNAN 2027)
      */
     const SHEETS = {
+      tahun2027: {
+        label: 'Tahun 2027',
+        id: '1qALl65t_9keSd2Pg6Pq9fEPaQOx0nL2GIVLAC4MeMPI',
+        isAnnual: true,
+        sheetOverride: 'Klasemen 2027'
+      },
       januari: {
         label: 'Januari 2027',
         id: '1x2zjYGrL3tk_3NnJm28AZuzQR8q2LtCbfm_5gQAXiv8'
@@ -522,12 +534,21 @@
     let currentSheetName = 'Saldo';
     let onlyMinusFilter = false;
     let lastLoadedTable = null;
+    let loadTimeoutTimer = null;
 
     function changeMonth(monthKey) {
       currentMonth = monthKey;
       const monthInfo = SHEETS[monthKey];
       document.getElementById('page-title').textContent = `Rekapitulasi Pemain & Saldo — ${monthInfo.label}`;
-      loadSheet(currentSheetName, null);
+
+      // Jika memilih Rekap Tahunan ("Tahun 2027"), otomatis aktifkan tab Klasemen
+      if (monthInfo.isAnnual) {
+        const klasemenBtn = Array.from(document.querySelectorAll('.tab-btn'))
+          .find(btn => btn.textContent.trim() === 'Klasemen');
+        loadSheet('Klasemen', klasemenBtn || null);
+      } else {
+        loadSheet(currentSheetName, null);
+      }
     }
 
     function reloadCurrentSheet() {
@@ -539,6 +560,15 @@
     }
 
     function loadSheet(sheetName, btnElement) {
+      const monthInfo = SHEETS[currentMonth];
+      // Jika periode "Tahun 2027" aktif namun user mengklik tab bulanan lain (Saldo/Cock/Player/Win), arahkan ke bulan berjalan
+      if (monthInfo.isAnnual && sheetName !== 'Klasemen') {
+        currentMonth = detectCurrentMonthKey();
+        const monthSelect = document.getElementById('month-select');
+        if (monthSelect) monthSelect.value = currentMonth;
+        document.getElementById('page-title').textContent = `Rekapitulasi Pemain & Saldo — ${SHEETS[currentMonth].label}`;
+      }
+
       currentSheetName = sheetName;
       onlyMinusFilter = false;
       updateMinusFilterButton();
@@ -550,15 +580,21 @@
         btnElement.className = 'tab-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-brand-700 text-white shadow-sm shrink-0';
       }
 
-      document.getElementById('active-sheet-badge').textContent = sheetName;
-      document.getElementById('sheet-description').textContent = SHEET_DESCRIPTIONS[sheetName] || '';
+      const activeMonthInfo = SHEETS[currentMonth];
+      const targetSheetTab = (activeMonthInfo.isAnnual && sheetName === 'Klasemen')
+        ? (activeMonthInfo.sheetOverride || 'Klasemen 2027')
+        : sheetName;
 
-      const monthInfo = SHEETS[currentMonth];
+      document.getElementById('active-sheet-badge').textContent = activeMonthInfo.isAnnual ? 'Klasemen 2027' : sheetName;
+      document.getElementById('sheet-description').textContent = activeMonthInfo.isAnnual
+        ? 'Rekapitulasi klasemen gabungan sepanjang tahun 2027 berdasarkan akumulasi pertandingan & Indeks.'
+        : (SHEET_DESCRIPTIONS[sheetName] || '');
+
       const container = document.getElementById('table-container');
 
       // Cek apakah Sheet ID untuk bulan tersebut sudah diisi atau masih placeholder
-      if (isPlaceholderSheetId(monthInfo.id)) {
-        resetSummaryCardsForPendingSheet(monthInfo.label);
+      if (isPlaceholderSheetId(activeMonthInfo.id)) {
+        resetSummaryCardsForPendingSheet(activeMonthInfo.label);
         container.innerHTML = `
           <div class="p-10 sm:p-12 text-center max-w-lg mx-auto">
             <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center mx-auto mb-3 border border-brand-200">
@@ -566,9 +602,9 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
             </div>
-            <h3 class="text-base font-extrabold text-slate-900">Sheet ID ${escapeHtml(monthInfo.label)} Belum Diisi</h3>
+            <h3 class="text-base font-extrabold text-slate-900">Sheet ID ${escapeHtml(activeMonthInfo.label)} Belum Diisi</h3>
             <p class="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-              Silakan masukkan ID Google Sheets untuk bulan <strong>${escapeHtml(monthInfo.label)}</strong> pada bagian konfigurasi <code class="px-1.5 py-0.5 rounded bg-slate-100 text-brand-700 font-mono text-xs">SHEETS.${escapeHtml(currentMonth)}.id</code> di dalam file HTML.
+              Silakan masukkan ID Google Sheets untuk bulan <strong>${escapeHtml(activeMonthInfo.label)}</strong> pada bagian konfigurasi <code class="px-1.5 py-0.5 rounded bg-slate-100 text-brand-700 font-mono text-xs">SHEETS.${escapeHtml(currentMonth)}.id</code> di dalam file HTML.
             </p>
           </div>
         `;
@@ -581,22 +617,51 @@
       container.innerHTML = `
         <div class="p-12 text-center text-slate-500 flex flex-col items-center justify-center gap-3">
           <div class="w-9 h-9 border-4 border-brand-600 border-t-transparent rounded-full animate-spin"></div>
-          <p class="text-sm font-semibold">Memuat data ${escapeHtml(sheetName)} (${escapeHtml(monthInfo.label)})...</p>
+          <p class="text-sm font-semibold">Memuat data ${escapeHtml(targetSheetTab)} (${escapeHtml(activeMonthInfo.label)})...</p>
         </div>
       `;
 
       const oldScript = document.getElementById('gviz-script');
       if (oldScript) oldScript.remove();
+      if (loadTimeoutTimer) clearTimeout(loadTimeoutTimer);
+
+      // Pengaman timeout 12 detik agar tidak muter terus jika sheet Restricted / jaringan lambat
+      loadTimeoutTimer = setTimeout(() => {
+        if (refreshIcon) refreshIcon.classList.remove('spinning');
+        const currentScript = document.getElementById('gviz-script');
+        if (currentScript) currentScript.remove();
+
+        container.innerHTML = `
+          <div class="p-8 sm:p-10 text-center max-w-lg mx-auto">
+            <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 border border-amber-200">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p class="font-extrabold text-sm sm:text-base text-slate-900">Waktu Koneksi ke Google Sheets Habis</p>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Pastikan file Google Sheets <strong>${escapeHtml(activeMonthInfo.label)}</strong> sudah diatur ke akses publik:
+              <strong>Bagikan (Share) → Siapa saja yang memiliki link (Pengakses Lihat / Viewer)</strong>, dan nama tab <strong>"${escapeHtml(targetSheetTab)}"</strong> sesuai.
+            </p>
+            <button onclick="reloadCurrentSheet()"
+              class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-brand-700 hover:bg-brand-600 text-white shadow-sm transition">
+              Muat Ulang Sekarang
+            </button>
+          </div>
+        `;
+      }, 12000);
 
       const script = document.createElement('script');
       script.id = 'gviz-script';
-      script.src = `https://docs.google.com/spreadsheets/d/${monthInfo.id}/gviz/tq?headers=1&tqx=responseHandler:handleSheetResponse&sheet=${encodeURIComponent(sheetName)}&_ts=${Date.now()}`;
+      const rangeParam = activeMonthInfo.isAnnual ? '&range=A1:G60' : '';
+      script.src = `https://docs.google.com/spreadsheets/d/${activeMonthInfo.id}/gviz/tq?headers=1${rangeParam}&tqx=responseHandler:handleSheetResponse&sheet=${encodeURIComponent(targetSheetTab)}&_ts=${Date.now()}`;
       script.onerror = function() {
+        if (loadTimeoutTimer) clearTimeout(loadTimeoutTimer);
         if (refreshIcon) refreshIcon.classList.remove('spinning');
         container.innerHTML = `
           <div class="p-10 text-center text-rose-600">
             <p class="font-bold text-sm">Gagal terhubung ke Google Sheets</p>
-            <p class="text-xs text-slate-500 mt-1">Periksa koneksi internet Anda atau pastikan Sheet ID ${escapeHtml(monthInfo.label)} sudah diset ke akses publik (Viewer).</p>
+            <p class="text-xs text-slate-500 mt-1">Periksa koneksi internet Anda atau pastikan Sheet ID ${escapeHtml(activeMonthInfo.label)} sudah diset ke akses publik (Viewer).</p>
           </div>
         `;
       };
@@ -619,14 +684,16 @@
     }
 
     function handleSheetResponse(response) {
+      if (loadTimeoutTimer) clearTimeout(loadTimeoutTimer);
       const refreshIcon = document.getElementById('refresh-icon');
       if (refreshIcon) refreshIcon.classList.remove('spinning');
 
       const container = document.getElementById('table-container');
       if (response.status === 'error') {
+        const errorSheetLabel = SHEETS[currentMonth]?.isAnnual ? 'Klasemen 2027' : currentSheetName;
         container.innerHTML = `
           <div class="p-10 text-center text-rose-600">
-            <p class="font-bold text-sm">Gagal Memuat Sheet "${escapeHtml(currentSheetName)}"</p>
+            <p class="font-bold text-sm">Gagal Memuat Sheet "${escapeHtml(errorSheetLabel)}"</p>
             <p class="text-xs text-slate-500 mt-1">${escapeHtml(response.errors[0].detailed_message)}</p>
           </div>
         `;
